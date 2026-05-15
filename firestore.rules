@@ -1,0 +1,26 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsBusiness(businessId) {
+      return signedIn() && request.auth.uid == businessId;
+    }
+
+    match /users/{userId} {
+      allow read, write: if signedIn() && request.auth.uid == userId;
+    }
+
+    match /businesses/{businessId} {
+      allow read: if true;
+      allow create, update, delete: if ownsBusiness(businessId);
+
+      match /products/{productId} {
+        allow read: if true;
+        allow create, update, delete: if ownsBusiness(businessId);
+      }
+    }
+  }
+}
